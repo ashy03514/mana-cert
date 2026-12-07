@@ -10,6 +10,10 @@ function make(settings={}){
   const g=new RevealGather();g.capture(source,w,h);return {g,source};
 }
 const close=(a,b,msg)=>assert.ok(Math.abs(a-b)<1e-8,msg+': '+a+' vs '+b);
+function advance(flow,seconds){
+  let left=seconds;
+  while(left>1e-9){const dt=Math.min(.05,left);flow.step(dt);left-=dt;}
+}
 const {g:base}=make(),{g:half}=make({burstCount:50}),{g:more}=make({burstCount:150});
 assert.equal(base.orbs.length,180);assert.equal(half.orbs.length,90);assert.equal(more.orbs.length,270);
 const {g:wide}=make({burstRadius:160}),orb=base.orbs[30];
@@ -58,9 +62,11 @@ for(const duration of [1.2,2.1,4]){
   const doubled=make({burstDuration:duration,flashDuration:.28}).g;
   close(doubled.flashes[0].life*duration,flash.life*2.1*2,'flash lifetime control');
   const f=new RevealFlow({burstDuration:duration,burstRadius:160});
-  f.down(1,0,0);f.move(1,30,30);f.up(1);
-  for(let i=0;i<34;i++)f.step(.05); // Two inward waves plus the current 0.5 s pressure hold.
-  assert.equal(f.state,'GATHER');
+  f.down(1,0,0);f.move(1,40,0);
+  for(let i=1;i<=7;i++){advance(f,.1);f.move(1,40+i*40,0);}
+  f.up(1);assert.equal(f.hasEnoughMagic,true,'meaningful drawing qualifies independently of burst settings');
+  advance(f,3.22); // Two quiet seconds, two inward waves, then the pressure hold.
+  assert.equal(f.state,'GATHER');close(f.elapsed,0,'custom gather starts after the shared quiet sequence');
   for(let i=0;i<Math.round(duration*20)-1;i++)f.step(.05);
   assert.equal(f.state,'GATHER');assert.ok(f.progress>.94);f.step(.05);assert.equal(f.state,'FORM');
   f.reset();assert.equal(f.gatherDuration,duration,'replay retains chosen duration');

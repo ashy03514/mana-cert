@@ -202,6 +202,7 @@
   .materialOpen + .materialOpen { margin-top:8px; }
   #revealTitle { position:fixed; z-index:30; bottom:calc(184px + env(safe-area-inset-bottom)); left:12px; right:12px; text-align:center; color:#e7deca; font-size:24px; letter-spacing:.24em; pointer-events:none; opacity:0; }
   #revealTitle[hidden] { display:none; }
+  #revealTitle.muggleTitle { top:50%; bottom:auto; left:50%; right:auto; width:calc(100% - 48px); transform:translate(-50%,-50%); font-size:clamp(21px,5.8vw,28px); line-height:1.6; color:#dde2e9; text-shadow:0 0 14px #dce7ff33; }
   #revealTitle .elementName { font-size:1.3em; }
   #revealTitle.lightAngelTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#6b501e; text-shadow:0 1px 12px #fff5cf; }
   #revealTitle.darkDemonTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#d8caff; text-shadow:0 1px 12px #6857a9; }
@@ -885,7 +886,7 @@
 <div class="effectControl"><label for="effect_starHeld">按住出現頻率</label><output id="effect_value_starHeld" for="effect_starHeld"></output><input id="effect_starHeld" type="range" min="25" max="200" step="5"></div>
 <div class="effectControl"><label for="effect_starDuration">平均持續時間</label><output id="effect_value_starDuration" for="effect_starDuration"></output><input id="effect_starDuration" type="range" min="0.3" max="3.5" step="0.1"></div>
 <p class="effectHint">每顆略有長短差異；時間越長，展開與淡出越緩慢。</p>
-<div id="effect_starPalette" class="effectPalette" role="group" aria-labelledby="starPaletteTitle"><h3 id="starPaletteTitle" class="effectPaletteTitle">星芒的色彩池</h3><div class="effectPaletteGrid"></div><p class="effectPaletteHint">每顆星芒從這些顏色中隨機選色。點色格調色，可新增或刪除。</p></div>
+<div id="effect_starPalette" class="effectPalette" role="group" aria-labelledby="starPaletteTitle"><h3 id="starPaletteTitle" class="effectPaletteTitle">星芒的色彩池</h3><div class="effectPaletteGrid"></div><p class="effectPaletteHint">背景星芒從這些顏色中隨機選色；點擊星芒使用白色柔光。點色格調色，可新增或刪除。</p></div>
 <button id="effect_reset_stars" type="button" class="btn btnGhost effectReset">回復本區預設</button></details>
 <details class="effectGroup"><summary>背景</summary>
 <div class="effectColor"><label for="effect_backgroundCenter">中央顏色</label><input id="effect_backgroundCenter" type="color"></div>
@@ -965,7 +966,7 @@
       <div id="pwaStatus" class="sumNote" role="status">正在確認離線狀態…</div>
       <div class="updateActions">
         <button id="checkUpdate" type="button" class="btn btnGhost">檢查更新</button>
-        <span id="appVersion" data-version="172" title="目前載入頁面的版本">目前版本 v172</span>
+        <span id="appVersion" data-version="178" title="目前載入頁面的版本">目前版本 v178</span>
       </div>
     </div>
     </div>
@@ -1150,6 +1151,7 @@
 <script src="./js/tap-stars.js"></script>
 <script src="./js/reveal-atmosphere.js"></script>
 <script src="./js/reveal-shockwaves.js"></script>
+<script src="./js/muggle-reveal.js"></script>
 <script src="./js/runtime.js"></script>
 <script src="./js/audio.js"></script>
 <script defer src="./js/pwa.js"></script>
@@ -1238,7 +1240,10 @@
       const previousTap=flow.lastTap;
       const heldContact=flow.holdFrame;
       if(flow.pointerId===active)flow.up(active,{cancelled,nowMs:timeline.now()});
-      if(!cancelled&&flow.lastTap&&flow.lastTap!==previousTap)tapStars.add(flow.lastTap.x,flow.lastTap.y);
+      if(!cancelled&&flow.lastTap&&flow.lastTap!==previousTap){
+        const star=tapStars.add(flow.lastTap.x,flow.lastTap.y);
+        if(star&&star.charge>=tapStars.maxCharge)flow.commitTapCharge();
+      }
       const releasedHold=flow.releasePoint||(flow.completionSource==='release'?heldContact:null);
       if(!cancelled&&releasedHold)holdMagic.seal(releasedHold);
       // A tap or stationary charge has its own visual; keep only actual ink.
@@ -1500,7 +1505,7 @@
     earthMountain?.dispose();earthMountain=null;
     lightAngel?.dispose();lightAngel=null;
     darkDemon?.dispose();darkDemon=null;DarkAwakening.dispose();
-    revealTitle.classList.remove('windRankTitle','earthRankTitle','lightAngelTitle','darkDemonTitle');
+    revealTitle.classList.remove('windRankTitle','earthRankTitle','lightAngelTitle','darkDemonTitle','muggleTitle');
     materialControls.classList.remove('earthPreviewControls','lightPreviewControls','darkPreviewControls');
     flowPreview=false;formalReveal=false;formalReplay.hidden=true;revealTitle.hidden=true;
     hideFireScan();
@@ -1834,6 +1839,7 @@
       else if(materialRenderer.init())materialRenderer.compile(element);
     }
     revealTitle.hidden=true;formalReplay.hidden=true;lastParticleTs=null;
+    revealTitle.classList.toggle('muggleTitle',element===null);
     hideFireScan();
     if(flowPreview)updateMaterialControls();
   }
@@ -1864,12 +1870,14 @@
         strokes:ink.strokes.filter(stroke=>stroke.points.length>1&&ink.opacity(stroke)>.03),
         opacity:stroke=>ink.opacity(stroke)*ink.settings.trailOpacity/100};
       gather.capture(energy,flowPortal.width,flowPortal.height);
+      if(flow.element===null)audio.play('muggleGather',flow.gatherDuration);
       if(formalReveal){
         session.transition(STATES.RESONANCE_COMPLETE);session.transition(STATES.GATHER);
         document.body.dataset.state=STATES.GATHER;
       }
     }
     if(before!=='AWAKEN'&&flow.state==='AWAKEN')audio.play(flow.element==='dark'?'darkAwaken':'lightAwaken');
+    if(before!=='FORM'&&flow.state==='FORM'&&flow.element===null)audio.play('muggleReveal');
     if(formalReveal&&(before==='GATHER'||before==='AWAKEN')&&flow.state==='FORM'){
       session.transition(STATES.ELEMENT_REVEAL);document.body.dataset.state=STATES.ELEMENT_REVEAL;
     }
@@ -1926,6 +1934,8 @@
   function awakeningRenderer(){return flow.element==='dark'?DarkAwakening:LightAwakening;}
   function drawRevealFlow(){
     const {w,h}=getViewportSize(),state=flow.state;
+    const frame=flow.materialFrame,muggle=flow.element===null;
+    const muggleFrame=muggle&&frame?MuggleReveal.sample(frame.time):null;
     const drawing=state==='DRAWING'||state==='RETURN'||state==='WAITING';
     const formalLightning=formalReveal&&flow.element==='lightning';
     const formalWind=formalReveal&&flow.element==='wind';
@@ -1956,36 +1966,38 @@
     const firePower=flow.element==='fire'?(scan?.power||0):undefined;
     const waterPower=flow.element==='water'?(scan?.power||0):undefined;
     // Zooming the wind's framing must not move the existing gathering point.
-    const target={x:box.x+box.width/2,y:box.gatherY??((formalLight||formalDark)?activeMaterialRenderer().layout(w,h,box).cy:box.y+box.height/2+(flow.element==='fire'||flow.element==='water'?box.width*.33:0))};
-    const transform=(q,kind)=>((state==='DRAWING'||state==='RETURN')?holdMagic.point(q,kind):null)||flowAtmosphere.point(q,kind,w,h,target);
+    const target=muggle?{x:w/2,y:h/2}:{x:box.x+box.width/2,y:box.gatherY??((formalLight||formalDark)?activeMaterialRenderer().layout(w,h,box).cy:box.y+box.height/2+(flow.element==='fire'||flow.element==='water'?box.width*.33:0))};
+    const transform=(q,kind)=>muggleFrame?MuggleReveal.point(q,kind,w,h,target,frame.time):
+      ((state==='DRAWING'||state==='RETURN')?holdMagic.point(q,kind):null)||flowAtmosphere.point(q,kind,w,h,target);
     if(drawing){
       flowPortal.draw(quality.profile,{transform,trails:false});
       holdMagic.draw(ctx);
       flowPortal.trails.draw(ctx);
       tapStars.draw(ctx);
     }else{
-      const dim=state==='GATHER'?.16*flow.progress:.16;
+      const dim=state==='GATHER' ? .16*flow.progress : (muggleFrame ? .16*(1-muggleFrame.recovery) : .16);
       flowPortal.draw(quality.profile,{transform,trails:false,dim});
       if(flow.awakeningEnabled&&state==='FORM'){
         // Keep the element backing under the fading-in material. Two opposing
         // opacity fades over the dark portal would cause a muddy brightness dip.
         awakeningRenderer().draw(ctx,{width:w,height:h,target,elapsed:flow.awakeningDuration+flow.elapsed,layer:'background'});
       }
-      const frame=flow.materialFrame;
       const waterEffects=frame&&flow.element==='water'
         ?(scan?WaterRankEffects.sample(flow.elapsed,formalReveal?session.currentResult:FireScanTransition.previewForElement('water'),flow.formationDuration)
           :{value:0,profile:WaterRankEffects.profileForValue(0),time:frame.time*.3}):undefined;
-      if(frame)elementBackdrop.draw(ctx,w,h,{element:flow.element,time:waterEffects?.time??frame.time,opacity:frame.opacity,focus:box,firePower,waterPower});
+      if(frame&&!muggle)elementBackdrop.draw(ctx,w,h,{element:flow.element,time:waterEffects?.time??frame.time,opacity:frame.opacity,focus:box,firePower,waterPower});
       if(state==='GATHER'){
         const blend=Math.max(0,1-flow.progress/.055);
         holdMagic.draw(ctx,blend);
         tapStars.draw(ctx,blend);
       }
       if(state==='GATHER'||state==='FORM'){
-        gather.draw(ctx,{showInk:true,progress:state==='GATHER'?flow.progress:1,formation:state==='FORM'?flow.progress:0,
+        // Clear the arriving glow quickly so the hollow glass core stays empty.
+        gather.draw(ctx,{showInk:true,progress:state==='GATHER'?flow.progress:1,formation:state==='FORM'?(muggle?Math.min(1,frame.time/.45):flow.progress):0,
           width:w,height:h,element:flow.element,time:state==='GATHER'?flow.elapsed:flow.gatherDuration+frame.time,
           target});
       }
+      if(muggleFrame)MuggleReveal.draw(ctx,{width:w,height:h,target,elapsed:frame.time});
       if(frame&&flow.element!==null)drawPreviewMaterial(w,h,{...frame,box,firePower,waterPower,waterEffects,windEffects,earthEffects,lightEffects,darkEffects,lightningEffects,
         readout:formalWind||formalEarth?scanLayout?.readout:undefined,
         fireTime:flow.element==='fire'?(scan?flow.formationDuration*.7+scan.fireTime:frame.time*.7):undefined,
@@ -2018,9 +2030,9 @@
     }
     if(flow.element===null)materialError.hidden=true;else updateMaterialError();
     const labels={DRAWING:flow.holdFrame?.active?'持續按住聚能':'可畫符、點星芒或按住聚能',RETURN:'魔力匯入中心',WAITING:flow.committed?'魔力蓄勢':'可接著畫、點星芒或按住',GATHER:'魔力收束',AWAKEN:awakeningRenderer().sample(flow.elapsed).phase,FORM:'屬性形成',REVEAL:'屬性展開',SETTLE:'餘韻',DONE:'播放完成'};
-    const label=flow.paused?'已暫停':scan?scan.label:state==='WAITING'&&flow.waitingElapsed>=1.2?'魔力蓄勢':labels[state];
+    const label=flow.paused?'已暫停':flow.needsMoreMagic?'請注入更多魔力':scan?scan.label:muggleFrame?(state==='FORM'?muggleFrame.phase:'未顯現屬性'):state==='WAITING'&&flow.waitingElapsed>=1.2?'魔力蓄勢':labels[state];
     if(materialStatus.textContent!==label)materialStatus.textContent=label;
-    const titleOpacity=scan?scan.opacity:state==='REVEAL'?Math.max(0,Math.min(1,(flow.elapsed-.7)/.8)):
+    const titleOpacity=scan?scan.opacity:state==='REVEAL'?Math.max(0,Math.min(1,muggle?flow.elapsed/.6:(flow.elapsed-.7)/.8)):
       state==='SETTLE'||state==='DONE'?1:0;
     revealTitle.hidden=titleOpacity===0;revealTitle.style.opacity=String(titleOpacity);
     if(revealTitle.dataset.titleElement!==String(flow.element)){

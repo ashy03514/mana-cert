@@ -37,6 +37,7 @@ function touch(pair, guide='請按照你的方法觸碰儀器', id=1) {
 function sketch(pair, id=1) {
   touch(pair, '', id);
   pair.flow.move(id, 160, 200);
+  continueDrawing(pair,id,1.2);
   pair.flow.up(id);
 }
 function continueDrawing(pair,id,seconds,frames) {
@@ -97,7 +98,7 @@ test('editable drawing WAITING never claims resonance and continuation stays edi
 test('manual hold release remains editable until the quiet period completes', () => {
   const pair=fixture();
   touch(pair);
-  advance(pair, 1.2);
+  advance(pair, 1.9);
   assert.equal(pair.model.frame().key, 'holding');
   assert.equal(pair.flow.up(1), true);
   assert.equal(pair.flow.state, 'WAITING');
@@ -168,7 +169,10 @@ test('taps announce connected stars and cancellation fades without success', () 
   assert.equal(tapped.flow.state,'WAITING');
   assert.equal(tapped.model.frame().key,'stars');
   assert.equal(tapped.model.committed,false);
-  touch(tapped,'',2);advance(tapped,.1);tapped.flow.up(2);advance(tapped,3.22);
+  touch(tapped,'',2);advance(tapped,.1);tapped.flow.up(2);advance(tapped,2);
+  assert.equal(tapped.flow.state,'WAITING');
+  assert.equal(tapped.model.frame().text,'請注入更多魔力');
+  touch(tapped,'',3);advance(tapped,.1);tapped.flow.up(3);advance(tapped,3.22);
   assert.equal(tapped.flow.state,'GATHER');
   assert.equal(tapped.model.frame().key,'resonance');
   for (const cancellation of [true]) {
@@ -184,6 +188,46 @@ test('taps announce connected stars and cancellation fades without success', () 
     touch(pair, '', 2);
     assert.equal(pair.model.frame().key, 'sensed');
   }
+});
+
+test('insufficient input requests more magic persistently without announcing success', () => {
+  for(const gesture of ['tap','two taps','short stroke','short hold']){
+    const pair=fixture();touch(pair);
+    if(gesture==='short stroke')pair.flow.move(1,360,200);
+    advance(pair,gesture==='short hold'?.7:.1);pair.flow.up(1);
+    if(gesture==='two taps'){touch(pair,'',2);advance(pair,.1);pair.flow.up(2);}
+    advance(pair,1.99);
+    assert.notEqual(pair.model.frame().key,'insufficient','the quiet deadline has not elapsed');
+    advance(pair,.01);
+    assert.equal(pair.flow.needsMoreMagic,true,gesture+' remains editable');
+    assert.equal(pair.model.frame().key,'insufficient');
+    assert.equal(pair.model.frame().text,'請注入更多魔力');
+    assert.equal(pair.model.committed,false);
+    const frames=[];advance(pair,6,frames);
+    assert.equal(pair.flow.state,'WAITING');assert.equal(pair.model.frame().opacity,1);
+    assert.ok(frames.every(frame=>frame.key==='insufficient'&&frame.active));
+    pair.flow.paused=true;const paused=JSON.stringify(pair.model);advance(pair,2);
+    assert.equal(JSON.stringify(pair.model),paused);pair.flow.paused=false;
+    touch(pair,'',3);advance(pair,.01);
+    assert.equal(pair.model.frame().key,'sensed','accepted input immediately replaces the blocked prompt');
+    assert.equal(pair.model.frame().previous,'請注入更多魔力','recovery preserves a smooth crossfade');
+    pair.flow.up(3,{cancelled:true});advance(pair,2);
+    assert.equal(pair.model.frame().active,false,'cancellation fades the status without a success message');
+  }
+});
+
+test('mixed input can recover a blocked round and announce success once', () => {
+  const pair=fixture();touch(pair);advance(pair,.1);pair.flow.up(1);advance(pair,2);
+  assert.equal(pair.model.frame().key,'insufficient');
+  touch(pair,'',2);pair.flow.move(2,200,200);advance(pair,.1);pair.flow.up(2);advance(pair,2);
+  assert.equal(pair.model.frame().key,'insufficient');
+  touch(pair,'',3);advance(pair,1);pair.flow.up(3);
+  const frames=[];advance(pair,3.22,frames);
+  assert.equal(pair.flow.state,'GATHER');assert.equal(pair.model.frame().key,'resonance');
+  assert.equal(pair.model.frame().text,'共鳴已建立');
+  assert.ok(frames.every(frame=>frame.key!=='insufficient'),'new contact clears the blocked prompt');
+  advance(pair,.9,frames);
+  assert.equal(frames.filter((frame,i)=>frame.key==='resonance'&&frames[i-1]?.key!=='resonance').length,1);
 });
 
 test('pause freezes the model, invalid frames do nothing, reset clears stale messages', () => {

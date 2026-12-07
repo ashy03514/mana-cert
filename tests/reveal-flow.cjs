@@ -8,7 +8,8 @@ function advance(flow,seconds){
 }
 function sketch(flow,id=1){
   assert.equal(flow.down(id,20,40),true);
-  assert.equal(flow.move(id,44,40),true);
+  assert.equal(flow.move(id,60,40),true);
+  for(let i=1;i<=7;i++){advance(flow,.1);assert.equal(flow.move(id,60+i*40,40),true);}
   assert.equal(flow.up(id),true);
 }
 
@@ -32,7 +33,8 @@ advance(f,1.7);assert.equal(f.state,'GATHER');f.reset();
 f.down(1,20,40);advance(f,.2);f.up(1);
 assert.equal(f.state,'WAITING','a single stationary tap starts the quiet period');
 assert.deepEqual(f.lastTap,{x:20,y:40,sequence:1});assert.equal(f.tapCount,1);
-advance(f,3.22);assert.equal(f.state,'GATHER','a single tap can complete the appraisal');f.reset();
+advance(f,3.22);assert.equal(f.state,'WAITING','a single tap waits for more magic');
+assert.equal(f.needsMoreMagic,true);close(f.elapsed,2,'insufficient input stays at the quiet deadline');f.reset();
 assert.equal(f.down(1,20,40),true);f.move(1,44,40);f.up(1);
 assert.equal(f.ready,true);assert.equal(f.state,'WAITING','a short sketch also starts the quiet period');
 f.down(1,60,40);f.move(1,84,40);f.up(1);
@@ -129,7 +131,7 @@ const formal=new RevealFlow({burstDuration:2.8,burstRadius:120},{holdAtReveal:tr
 assert.equal(formal.holdAtReveal,true);
 for(const element of ['fire','water','wind','earth','light','dark',null]){
   formal.reset(element);assert.equal(formal.element,element);
-  const formation=(element==='fire'||element==='water')?1.2:.8;
+  const formation=element===null?1.8:(element==='fire'||element==='water')?1.2:.8;
   close(formal.formationDuration,formation,'formal formation duration follows the selected material');
   assert.equal(formal.gatherDuration,2.8,'reset preserves the configured burst duration');
   assert.equal(formal.burstRadius,120,'reset preserves the configured burst radius');
@@ -183,6 +185,7 @@ assert.deepEqual([hold.holdFrame.x,hold.holdFrame.y],[200,300],'charge stays anc
 advance(hold,.14);
 assert.equal(hold.holdFrame.ready,true,'charge completes at 1.2 seconds');
 assert.equal(hold.ready,true);
+advance(hold,.65);assert.equal(hold.hasEnoughMagic,true,'a settled 1.85-second hold supplies enough magic');
 hold.paused=true;
 const charged=JSON.stringify(hold);
 advance(hold,10);hold.move(0,300,300);hold.up(0);
@@ -192,7 +195,7 @@ assert.equal(hold.up(99),false,'a second pointer cannot release the charge');
 assert.equal(hold.up(0),true);
 assert.equal(hold.state,'WAITING');assert.equal(hold.holdFrame,null);
 assert.deepEqual([hold.releasePoint.x,hold.releasePoint.y],[200,300]);
-close(hold.releasePoint.age,1.2,'released charge age');
+close(hold.releasePoint.age,1.85,'released charge age');
 assert.equal(hold.ready,true,'completed hold remains ready during its quiet period');
 assert.equal(hold.committed,false,'a voluntary release remains open to another gesture');
 advance(hold,3.21);assert.equal(hold.state,'WAITING');
@@ -227,7 +230,7 @@ hold.paused=false;hold.down(1,10,20);
 assert.equal(hold.holdFrame.age,0,'lifecycle cleanup resets even a fully charged paused contact');
 
 // A voluntary release permits another gesture and resets the quiet period.
-hold.reset();hold.down(1,50,50);advance(hold,1.2);hold.up(1);advance(hold,.55);
+hold.reset();hold.down(1,50,50);advance(hold,1.35);hold.up(1);advance(hold,.55);
 assert.equal(hold.down(2,80,90),true);assert.equal(hold.state,'DRAWING');assert.equal(hold.elapsed,0);
 assert.equal(hold.up(2),true);assert.equal(hold.completionSource,'tap');
 assert.deepEqual(hold.lastTap,{x:80,y:90,sequence:1});

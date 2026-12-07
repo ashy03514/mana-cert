@@ -13,6 +13,11 @@ function advance(flow,seconds){
   let left=seconds;
   while(left>1e-9){const dt=Math.min(.05,left);flow.step(dt);left-=dt;}
 }
+function sketch(flow){
+  flow.down(1,20,40);flow.move(1,60,40);
+  for(let i=1;i<=7;i++){advance(flow,.1);flow.move(1,60+i*40,40);}
+  flow.up(1);
+}
 
 for(const state of ['DRAWING','FORM','REVEAL','SETTLE','DONE']){
   for(const elapsed of [0,.25,.6,1,20])assert.equal(sample(state,elapsed),null,`${state} has no shockwave`);
@@ -140,7 +145,7 @@ for(const [width,height] of [[390,844],[640,900]]){
 for(const element of ['fire','water','wind','earth','light','dark',null]){
   for(const burstDuration of [1.2,2.1,4]){
     const flow=new RevealFlow({burstDuration},{holdAtReveal:true});
-    flow.reset(element);flow.down(1,10,10);flow.move(1,80,60);flow.up(1);
+    flow.reset(element);sketch(flow);
     advance(flow,2.17);
     assert.equal(sample(flow.state,flow.waitingElapsed).id,1);
     const paused=sample(flow.state,flow.waitingElapsed);
@@ -170,17 +175,17 @@ for(const element of ['fire','water','wind','earth','light','dark',null]){
 }
 // All voluntary releases share the two-second quiet window, then two waves.
 for(const gesture of ['tap','draw','hold']){
-  const flow=new RevealFlow();flow.down(1,20,40);
-  if(gesture==='draw')flow.move(1,80,40);
-  if(gesture==='hold')advance(flow,1.3);
-  flow.up(1);
+  const flow=new RevealFlow();
+  if(gesture==='draw')sketch(flow);
+  if(gesture==='tap')for(let i=1;i<=3;i++){flow.down(i,20+i*30,40);flow.up(i);}
+  if(gesture==='hold'){flow.down(1,20,40);advance(flow,1.85);flow.up(1);}
   let previous=0;
   for(const [at,id] of [[1.99,null],[2.01,1],[2.37,2],[2.73,null],[3.22,3]]){
     advance(flow,at-previous);previous=at;
     assert.equal(sample(flow.state,flow.waitingElapsed)?.id??null,id,gesture+' wave at '+at);
   }
 }
-const resume=new RevealFlow();resume.down(1,0,0);resume.move(1,50,40);resume.up(1);advance(resume,2.17);
+const resume=new RevealFlow();sketch(resume);advance(resume,2.17);
 assert.equal(sample(resume.state,resume.waitingElapsed).id,1);
 assert.equal(resume.down(2,70,40),true,'drawing can resume during the first wave');
 assert.equal(sample(resume.state,resume.waitingElapsed),null,'continuing the drawing immediately cancels the pending ring');
@@ -188,7 +193,7 @@ resume.move(2,100,40);resume.up(2);advance(resume,2.01);
 assert.equal(sample(resume.state,resume.waitingElapsed).id,1,'release after continuing restarts the wave sequence');
 
 for(const holdTime of [2.72,2.9,3.21]){
-  const continued=new RevealFlow();continued.down(1,0,0);continued.move(1,50,40);continued.up(1);advance(continued,holdTime);
+  const continued=new RevealFlow();sketch(continued);advance(continued,holdTime);
   assert.equal(continued.state,'WAITING');
   // Summed frame times can be a fraction of an ulp below exactly 1.2 s;
   // the previous front must already be completely invisible there.

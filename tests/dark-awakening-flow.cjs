@@ -7,7 +7,11 @@ function advance(flow,seconds){
  let remaining=seconds;
  while(remaining>1e-9){const dt=Math.min(.05,remaining);flow.step(dt);remaining-=dt;}
 }
-function sketch(flow){assert.equal(flow.down(1,20,30),true);assert.equal(flow.move(1,55,30),true);assert.equal(flow.up(1),true);}
+function sketch(flow){
+ assert.equal(flow.down(1,20,30),true);assert.equal(flow.move(1,60,30),true);
+ for(let i=1;i<=7;i++){advance(flow,.1);assert.equal(flow.move(1,60+i*40,30),true);}
+ assert.equal(flow.up(1),true);
+}
 function gather(flow){sketch(flow);advance(flow,3.22);assert.equal(flow.state,'GATHER');}
 const random=Math.random;
 Math.random=()=>{throw new Error('Presentation must not consume outcome randomness');};
@@ -21,7 +25,7 @@ try{
    assert.equal(flow.awakeningEnabled,enabled,`${element} independent opt-in`);
    const opening=enabled?(element==='dark'?3.2:1.9):0;
    assert.equal(flow.awakeningDuration,opening);
-   const formation=element==='light'&&enabled?.6:element==='fire'||element==='water'?1.2:.8;
+   const formation=element===null?1.8:element==='light'&&enabled?.6:element==='fire'||element==='water'?1.2:.8;
    assert.equal(flow.formationDuration,formation,`${element} formation duration`);
    gather(flow);advance(flow,2.1);
    assert.equal(flow.state,enabled?'AWAKEN':'FORM');

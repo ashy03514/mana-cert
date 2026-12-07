@@ -67,6 +67,7 @@ const { chromium } = require(process.env.MANA_PLAYWRIGHT_MODULE || 'C:/Users/ash
       const o = window.tapObserved, stars = o.stars?.stars || [], trails = o.scene?.trails;
       return {
         state: o.flow?.state, elapsed: o.flow?.elapsed, completionSource: o.flow?.completionSource,
+        energy: o.flow?.energy, hasEnoughMagic: o.flow?.hasEnoughMagic, needsMoreMagic: o.flow?.needsMoreMagic,
         hold: o.flow?.holdFrame, holdAlpha: o.hold?.alpha, holdMode: o.hold?.mode,
         holdPosition: o.hold ? { x: o.hold.x, y: o.hold.y } : null, pointerId: o.scene?.pointer.id,
         stars: stars.map(s => ({ x: s.x, y: s.y })), links: o.stars?.linkCount,
@@ -170,8 +171,18 @@ const { chromium } = require(process.env.MANA_PLAYWRIGHT_MODULE || 'C:/Users/ash
     await click('#btnStart'); await advance(0);
     assert.deepEqual((await snapshot()).stars, []);
     await tap(220, 390); await advance(3220); s = await snapshot();
-    assert.equal(s.state, 'GATHER'); assert.equal(s.stars.length, 1);
-    assert.ok(s.orbs > 0, 'a single tap supplies a real explosion with the brush disabled');
+    assert.equal(s.state, 'WAITING'); assert.equal(s.stars.length, 1);
+    assert.equal(s.needsMoreMagic, true); assert.equal(s.hasEnoughMagic, false);
+    assert.equal(s.energy, 1, 'a single tap cannot explode with the brush disabled');
+    assert.match(await page.locator('#interactionPrompt').textContent(), /請注入更多魔力/);
+    await tap(120, 350); await advance(3220); s = await snapshot();
+    assert.equal(s.state, 'WAITING'); assert.equal(s.stars.length, 2); assert.equal(s.needsMoreMagic, true);
+    await tap(320, 450); s = await snapshot();
+    assert.equal(s.needsMoreMagic, false); assert.equal(s.hasEnoughMagic, true); assert.equal(s.stars.length, 3);
+    await advance(3210); assert.equal((await snapshot()).state, 'WAITING', 'enough taps restart the full quiet sequence');
+    await advance(10); s = await snapshot();
+    assert.equal(s.state, 'GATHER');
+    assert.ok(s.orbs > 0, 'three accumulated taps supply a real explosion with the brush disabled');
     assert.equal(s.gatherOpacity, 1, 'brush opacity cannot dim the independent tap or hold explosion');
     assert.equal(s.sourceStrokes, 0); assert.ok(s.sourceParticles.length > 0);
     await stable(3);
@@ -179,8 +190,16 @@ const { chromium } = require(process.env.MANA_PLAYWRIGHT_MODULE || 'C:/Users/ash
     await down(180, 400); await advance(800); await up();
     assert.equal((await snapshot()).holdMode, 'sealed', 'a visible partial charge stays available after release');
     await advance(3220); s = await snapshot();
+    assert.equal(s.state, 'WAITING'); assert.equal(s.stars.length, 0);
+    assert.equal(s.needsMoreMagic, true); assert.equal(s.hasEnoughMagic, false);
+    assert.match(await page.locator('#interactionPrompt').textContent(), /請注入更多魔力/);
+    await down(210, 420); assert.equal((await snapshot()).needsMoreMagic, false);
+    await advance(1400); await up(); s = await snapshot();
+    assert.equal(s.hasEnoughMagic, true, 'a second hold adds to the saved partial charge');
+    await advance(3210); assert.equal((await snapshot()).state, 'WAITING');
+    await advance(10); s = await snapshot();
     assert.equal(s.state, 'GATHER'); assert.equal(s.stars.length, 0);
-    assert.ok(s.orbs > 0 && s.sourceParticles.length > 0, 'a partial hold supplies real energy after inactivity');
+    assert.ok(s.orbs > 0 && s.sourceParticles.length > 0, 'combined holds supply real energy after the fresh quiet sequence');
     assert.equal(s.gatherOpacity, 1);
     await stable(4);
 

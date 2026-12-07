@@ -1,4 +1,4 @@
-const CACHE_NAME = "mana-pwa-v3-portal-172";
+const CACHE_NAME = "mana-pwa-v3-portal-178";
 const ASSETS = [
   "./",
   "./index.html",
@@ -77,6 +77,7 @@ const ASSETS = [
   "./js/tap-stars.js",
   "./js/reveal-atmosphere.js",
   "./js/reveal-shockwaves.js",
+  "./js/muggle-reveal.js",
   "./js/ribbon-renderer.js",
   "./js/finger-trails.js",
   "./js/runtime.js",

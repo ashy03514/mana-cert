@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const copy = Object.freeze({sensed:'感應到魔力波動', drawing:'正在解析魔力軌跡', stars:'星芒正在連結',
-    holding:'魔力持續注入中', resonance:'共鳴已建立', gathering:'正在凝聚魔力'});
+    holding:'魔力持續注入中', insufficient:'請注入更多魔力', resonance:'共鳴已建立', gathering:'正在凝聚魔力'});
   const FADE = .25, MINIMUM = .8;
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => { const t=clamp(value); return t*t*(3-2*t); };
@@ -31,10 +31,13 @@
       const idle=flow.state==='DRAWING' && flow.pointerId===null;
       let desired=this.key;
       if (this.committed) desired=!this.announced || (this.key==='resonance' && this.age<MINIMUM) ? 'resonance' : 'gathering';
+      else if (flow.needsMoreMagic) desired='insufficient';
       else if (!idle) desired=hold ? (hold.active?'holding':'sensed')
         : flow.state==='WAITING' && flow.completionSource==='tap' ? 'stars'
         : flow.state==='WAITING' && (flow.heldRelease||flow.completionSource==='release') ? 'holding' : 'drawing';
-      if (desired!==this.key && this.age+1e-9>=MINIMUM) {
+      // A blocked round needs an immediate instruction; accepting the next
+      // touch also clears it immediately, while keeping the normal crossfade.
+      if (desired!==this.key && (this.age+1e-9>=MINIMUM||desired==='insufficient'||this.key==='insufficient')) {
         this.previous=copy[this.key]; this.previousGuide=false;
         this.key=desired; this.age=0; this.mixAge=0;
         if (desired==='resonance') this.announced=true;

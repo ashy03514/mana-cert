@@ -13,6 +13,11 @@ function advance(flow,seconds){
   let remaining=seconds;
   while(remaining>1e-9){const dt=Math.min(.05,remaining);flow.step(dt);remaining-=dt;}
 }
+function sketch(flow){
+  flow.down(1,10,10);flow.move(1,50,10);
+  for(let i=1;i<=7;i++){advance(flow,.1);flow.move(1,50+i*40,10);}
+  flow.up(1);
+}
 function frame(time,{element='fire',opacity=1,width=390,height=844,firePower}={}){
   const canvas=createCanvas(width,height),ctx=canvas.getContext('2d');
   ctx.fillStyle='#080915';ctx.fillRect(0,0,width,height);
@@ -84,7 +89,7 @@ for(const [width,height] of [[390,844],[844,390]]){
 }
 
 const flow=new RevealFlow({}, {holdAtReveal:true});
-flow.reset('fire');flow.down(1,10,10);flow.move(1,60,60);flow.up(1);
+flow.reset('fire');sketch(flow);
 assert.equal(flow.materialFrame,null,'drawing and gather have no attribute backdrop clock');
 advance(flow,3.22+flow.gatherDuration);
 assert.equal(flow.state,'FORM');close(flow.materialFrame.time,0,'backdrop begins with ignition');
@@ -101,7 +106,7 @@ assert.ok(pausedPixels.equals(frame(flow.materialFrame.time).pixels),'paused bac
 flow.paused=false;advance(flow,20);
 assert.equal(flow.state,'REVEAL','formal animation remains live in attribute reveal');
 close(flow.materialFrame.time,pauseTime+20,'formal energy continues to run');
-flow.reset('fire');flow.down(1,10,10);flow.move(1,60,60);flow.up(1);advance(flow,3.22+flow.gatherDuration);
+flow.reset('fire');sketch(flow);advance(flow,3.22+flow.gatherDuration);
 close(flow.materialFrame.time,0,'replay resets energy clock');
 assert.ok(frame(0).pixels.equals(frame(flow.materialFrame.time).pixels),'replay has the same initial energy state');
 
