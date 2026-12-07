@@ -68,7 +68,7 @@
     get gatherDuration(){return this._gatherDuration;}
     get awakeningEnabled(){return (this.lightAwakening&&this.element==='light')||(this.darkAwakening&&this.element==='dark');}
     get awakeningDuration(){return this.awakeningEnabled?(this.element==='dark'?3.2:DURATIONS.AWAKEN):0;}
-    get formationDuration(){return this.element===null?1.8:this.awakeningEnabled&&this.element==='light' ? .6 : this.element==='fire'||this.element==='water'?1.2:DURATIONS.FORM;}
+    get formationDuration(){return this.element===null?2.6:this.awakeningEnabled&&this.element==='light' ? .6 : this.element==='fire'||this.element==='water'?1.2:DURATIONS.FORM;}
     get duration(){if(this.state==='WAITING'&&this.autoCompleted)return AUTO_WAIT;if(this.state==='AWAKEN')return this.awakeningDuration;return this.state==='GATHER'?this.gatherDuration:this.state==='FORM'?this.formationDuration:DURATIONS[this.state];}
     get progress(){
       if(this.state==='DONE')return 1;

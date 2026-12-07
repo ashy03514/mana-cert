@@ -966,7 +966,7 @@
       <div id="pwaStatus" class="sumNote" role="status">正在確認離線狀態…</div>
       <div class="updateActions">
         <button id="checkUpdate" type="button" class="btn btnGhost">檢查更新</button>
-        <span id="appVersion" data-version="178" title="目前載入頁面的版本">目前版本 v178</span>
+        <span id="appVersion" data-version="179" title="目前載入頁面的版本">目前版本 v179</span>
       </div>
     </div>
     </div>
@@ -1992,7 +1992,7 @@
         tapStars.draw(ctx,blend);
       }
       if(state==='GATHER'||state==='FORM'){
-        // Clear the arriving glow quickly so the hollow glass core stays empty.
+        // Clear the arriving glow before the incomplete glass assembly appears.
         gather.draw(ctx,{showInk:true,progress:state==='GATHER'?flow.progress:1,formation:state==='FORM'?(muggle?Math.min(1,frame.time/.45):flow.progress):0,
           width:w,height:h,element:flow.element,time:state==='GATHER'?flow.elapsed:flow.gatherDuration+frame.time,
           target});

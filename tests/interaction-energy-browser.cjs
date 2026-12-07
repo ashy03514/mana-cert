@@ -72,7 +72,8 @@ const server=http.createServer((request,response)=>{
       await advance(1200);s=await snapshot();assert.equal(s.state,'GATHER');assert.equal(s.enough,true);assert.ok(s.stable);assert.equal(s.begins,count);
     };
     const retry=async()=>{progress('Completing muggle reveal and retrying.');
-      await advance(5000);assert.equal(await page.locator('#formalReplay').isVisible(),true);
+      const resultDelay=await page.evaluate(()=>{const flow=energyObserved.flow;return (flow.gatherDuration+flow.formationDuration+.6)*1000+20;});
+      await advance(resultDelay);assert.equal(await page.locator('#formalReplay').isVisible(),true);
       await click('formalReplay');await click('btnRetryCert');await advance(0);
       const s=await snapshot();assert.equal(s.state,'DRAWING');assert.equal(s.energy,0);assert.deepEqual(s.stars,[]);assert.equal(s.needs,false);
     };

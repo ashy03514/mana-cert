@@ -96,7 +96,8 @@ const server=http.createServer((request,response)=>{
     assert.ok(s.capture.particles.length>10,'merged energy and held magic contribute actual source particles');assert.ok(s.orbs>2);
     assert.ok(s.capture.particles.some(p=>p.x===150&&p.y===350));assert.ok(s.capture.particles.some(p=>p.x===305&&p.y===515));
     progress('PASS full charge locks input and automatically plays both inward waves before gathering all three input forms.');
-    await advance(5000);assert.equal(await page.locator('#formalReplay').isVisible(),true);
+    const resultDelay=await page.evaluate(()=>{const flow=mergeObserved.flow;return (flow.gatherDuration+flow.formationDuration+.6)*1000+20;});
+    await advance(resultDelay);assert.equal(await page.locator('#formalReplay').isVisible(),true);
     await click('formalReplay');await click('btnRetryCert');await advance(0);s=await snapshot();
     assert.equal(s.state,'DRAWING');assert.equal(s.energy,0);assert.equal(s.taps,0);assert.equal(s.committed,false);assert.deepEqual(s.stars,[]);
     await tap(150,350);s=await snapshot();assert.equal(s.stars[0].charge,1);assert.equal(s.begins,2);assert.ok(s.stable);

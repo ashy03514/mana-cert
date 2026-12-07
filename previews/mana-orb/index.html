@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070912">
+  <title>粉紫魔力球・效果預覽</title>
+  <style>
+    :root { color-scheme:dark; font-family:"Microsoft JhengHei","PingFang TC",sans-serif; background:#070912; color:#efebff; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; }
+    body { min-height:320px; background:radial-gradient(ellipse at 50% 45%,#101021 0%,#070912 67%); }
+    button,input,select { font:inherit; }
+    button,select { -webkit-tap-highlight-color:transparent; }
+    button { cursor:pointer; }
+    button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid #ddc8ff; outline-offset:4px; }
+    #orbCanvas { display:block; position:fixed; inset:0; width:100%; height:100%; }
+    .heading { position:fixed; top:max(26px,env(safe-area-inset-top)); left:24px; right:24px; pointer-events:none; text-align:center; }
+    .eyebrow { margin:0 0 10px; color:#a8a0bb; font-size:10px; letter-spacing:.3em; }
+    h1 { margin:0; font-size:15px; font-weight:400; letter-spacing:.16em; color:#e5dff3; }
+    .phase { position:fixed; bottom:calc(157px + env(safe-area-inset-bottom)); left:24px; right:24px; margin:0; text-align:center; color:#ddd1f1; font-size:13px; letter-spacing:.3em; text-shadow:0 0 20px #bba0e63b; pointer-events:none; }
+    .controls { position:fixed; bottom:calc(24px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(440px,calc(100% - 32px)); padding:15px 18px 12px; background:#10101ac4; border:1px solid #e3cdff1a; border-radius:19px; box-shadow:0 12px 40px #0003,inset 0 1px #ffffff05; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+    .controlRow { display:flex; align-items:center; gap:11px; min-height:38px; }
+    .button { border:0; background:transparent; color:#d6cfe2; padding:9px 7px; border-radius:9px; font-size:12px; }
+    .button:hover { color:white; background:#ffffff08; }
+    .play { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px; min-width:80px; color:#f0e6ff; background:#ccb0ff12; }
+    .play:hover { background:#ccb0ff1c; }
+    .play svg { width:13px; height:13px; fill:currentColor; }
+    .clock { margin-left:auto; color:#a59aae; font:11px ui-monospace,SFMono-Regular,Consolas,monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .speed { appearance:none; border:1px solid #e3cdff20; background:#ffffff04; color:#bcb1cd; border-radius:8px; padding:6px 8px; font-size:11px; width:47px; text-align:center; cursor:pointer; }
+    .speed option { background:#151322; color:#ece5f5; }
+    .timeline { display:block; width:100%; height:23px; margin:6px 0 0; cursor:pointer; appearance:none; background:transparent; accent-color:#cfb5ec; touch-action:pan-y; }
+    .timeline::-webkit-slider-runnable-track { height:2px; border-radius:2px; background:linear-gradient(to right,#cfb5ec 0%,#cfb5ec var(--progress,0%),#ffffff1c var(--progress,0%),#ffffff1c 100%); }
+    .timeline::-webkit-slider-thumb { appearance:none; width:8px; height:8px; margin-top:-3px; border:0; border-radius:50%; background:#ebdaff; box-shadow:0 0 9px #bb95f24d; }
+    .timeline::-moz-range-track { height:2px; border-radius:2px; background:#ffffff1c; }
+    .timeline::-moz-range-progress { height:2px; background:#cfb5ec; }
+    .timeline::-moz-range-thumb { width:8px; height:8px; border:0; border-radius:50%; background:#ebdaff; }
+    .error { position:fixed; left:24px; right:24px; top:50%; transform:translateY(-50%); margin:0; text-align:center; color:#c9bbd6; font-size:14px; }
+    [hidden] { display:none!important; }
+    @media(max-height:520px) {
+      .heading { top:max(17px,env(safe-area-inset-top)); text-align:left; }
+      .eyebrow { display:none; }
+      h1 { font-size:12px; }
+      .controls { bottom:calc(12px + env(safe-area-inset-bottom)); padding-top:9px; padding-bottom:5px; width:min(410px,calc(100% - 32px)); }
+      .phase { bottom:calc(112px + env(safe-area-inset-bottom)); font-size:11px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="orbCanvas" aria-label="粉紫魔力快速從中心旋轉凝成波動球體，逐漸劇烈收縮，最終爆炸式散成粉塵"></canvas>
+  <header class="heading">
+    <p class="eyebrow">MANA STUDY</p>
+    <h1>粉紫魔力球・效果預覽</h1>
+  </header>
+  <p id="phase" class="phase" aria-live="polite">中心旋流</p>
+  <p id="error" class="error" hidden>無法啟動特效預覽</p>
+  <section class="controls" aria-label="預覽播放控制">
+    <div class="controlRow">
+      <button id="playPause" class="button play" type="button" aria-label="暫停動畫">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path id="playIcon" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>
+        <span id="playLabel">暫停</span>
+      </button>
+      <button id="replay" class="button" type="button">重播</button>
+      <output id="clock" class="clock" aria-label="播放時間">0.0 / 8.0 s</output>
+      <select id="speed" class="speed" aria-label="播放速度">
+        <option value="1">1×</option>
+        <option value="0.5">0.5×</option>
+      </select>
+    </div>
+    <input id="timeline" class="timeline" type="range" min="0" max="8" step="0.001" value="0" aria-label="動畫進度">
+  </section>
+  <script src="./orb.js"></script>
+  <script>
+    (()=>{
+      'use strict';
+      const canvas=document.getElementById('orbCanvas'),phase=document.getElementById('phase');
+      const playPause=document.getElementById('playPause'),playLabel=document.getElementById('playLabel'),playIcon=document.getElementById('playIcon');
+      const replay=document.getElementById('replay'),speed=document.getElementById('speed'),timeline=document.getElementById('timeline'),clock=document.getElementById('clock');
+      let renderer,time=0,duration=8,playing=true,lastFrame=0,raf=0,resumeOnVisible=false;
+      function phaseAt(t){
+        const sampled=typeof ManaOrbPreview.sample==='function'?ManaOrbPreview.sample(t):null;
+        const shortened=2.2-2.2/3;
+        return sampled?.phase||(t<2.2/3?'中心旋流':t<3.35-shortened?'魔力凝聚':t<5.62-shortened?'收縮加劇':t<duration?'粉塵爆散':'粉塵消逝');
+      }
+      function updateControls(){
+        const finished=time>=duration;
+        playLabel.textContent=playing?'暫停':finished?'重播':'播放';
+        playPause.setAttribute('aria-label',playing?'暫停動畫':finished?'重新播放動畫':'播放動畫');
+        playIcon.setAttribute('d',playing?'M2 1h3v10H2zM7 1h3v10H7z':'M3 1l8 5-8 5z');
+        timeline.value=String(time);timeline.style.setProperty('--progress',(time/duration*100)+'%');
+        clock.textContent=time.toFixed(1)+' / '+duration.toFixed(1)+' s';
+        const nextPhase=phaseAt(time);if(phase.textContent!==nextPhase)phase.textContent=nextPhase;
+      }
+      function render(){renderer.render(time);updateControls();}
+      function frame(now){
+        raf=0;
+        if(!playing)return;
+        if(lastFrame)time=Math.min(duration,time+Math.min(.1,(now-lastFrame)/1000)*Number(speed.value));
+        lastFrame=now;
+        if(time>=duration)playing=false;
+        render();
+        if(playing)raf=requestAnimationFrame(frame);
+      }
+      function pause(){playing=false;resumeOnVisible=false;lastFrame=0;if(raf)cancelAnimationFrame(raf);raf=0;updateControls();}
+      function play(){
+        if(time>=duration)time=0;
+        playing=true;lastFrame=0;resumeOnVisible=false;
+        if(!raf)raf=requestAnimationFrame(frame);
+        updateControls();
+      }
+      function seek(seconds){
+        pause();time=Math.max(0,Math.min(duration,Number(seconds)||0));
+        if(duration-time<.001)time=duration;
+        render();return time;
+      }
+      function resize(){renderer.resize(innerWidth,innerHeight);render();}
+      try{
+        renderer=new ManaOrbPreview(canvas);
+        duration=Number(renderer.duration||ManaOrbPreview.duration)||8;
+        timeline.max=String(duration);resize();
+        window.orbPreview={
+          get renderer(){return renderer;},get time(){return time;},get duration(){return duration;},get playing(){return playing;},
+          seek,play,pause,resize
+        };
+        playPause.addEventListener('click',()=>playing?pause():play());
+        replay.addEventListener('click',()=>{seek(0);play();});
+        timeline.addEventListener('input',()=>seek(timeline.value));
+        speed.addEventListener('change',()=>{lastFrame=0;});
+        addEventListener('resize',resize);
+        document.addEventListener('visibilitychange',()=>{
+          if(document.hidden){const wasPlaying=playing;pause();resumeOnVisible=wasPlaying;}
+          else if(resumeOnVisible){resumeOnVisible=false;play();}
+        });
+        addEventListener('keydown',event=>{
+          if(event.code==='Space'&&!['INPUT','SELECT','BUTTON'].includes(document.activeElement?.tagName)){
+            event.preventDefault();playing?pause():play();
+          }
+        });
+        addEventListener('pagehide',()=>{pause();});
+        if(document.hidden){playing=false;resumeOnVisible=true;updateControls();}
+        else raf=requestAnimationFrame(frame);
+        dispatchEvent(new Event('orbpreviewready'));
+      }catch(error){
+        document.getElementById('error').hidden=false;
+        phase.hidden=true;
+        for(const control of [playPause,replay,speed,timeline])control.disabled=true;
+        console.error('Unable to start orb preview',error);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -25,7 +25,7 @@ try{
    assert.equal(flow.awakeningEnabled,enabled,`${element} independent opt-in`);
    const opening=enabled?(element==='dark'?3.2:1.9):0;
    assert.equal(flow.awakeningDuration,opening);
-   const formation=element===null?1.8:element==='light'&&enabled?.6:element==='fire'||element==='water'?1.2:.8;
+   const formation=element===null?2.6:element==='light'&&enabled?.6:element==='fire'||element==='water'?1.2:.8;
    assert.equal(flow.formationDuration,formation,`${element} formation duration`);
    gather(flow);advance(flow,2.1);
    assert.equal(flow.state,enabled?'AWAKEN':'FORM');

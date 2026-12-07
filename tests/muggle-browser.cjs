@@ -1,4 +1,4 @@
-/* Public touch-to-result flow for the hollow, dissolving no-element core. */
+/* Public touch-to-result flow for the incomplete, refracting no-element shards. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.MANA_PLAYWRIGHT_MODULE||'C:/Users/ashy0/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
@@ -78,22 +78,22 @@ const server=http.createServer((request,response)=>{
     for(const [x,y] of [[95,300],[295,330],[195,520]])await tap(x,y);
     await advance(3220);let s=await snapshot();assert.equal(s.state,'GATHER');assert.equal(s.element,null);assert.equal(s.draws,0);assert.equal(s.title.hidden,true);assert.equal(s.replayHidden,true);
     assert.deepEqual(s.cues.filter(c=>c.slot==='muggleGather'),[{slot:'muggleGather',state:'GATHER',element:null}],'one low hum follows the gathering clock');
-    await advance(2090);s=await snapshot();assert.equal(s.state,'GATHER');assert.equal(s.draws,0,'no hollow core before the final orb arrives');
-    await advance(10);s=await snapshot();assert.equal(s.state,'FORM');close(s.time,0,'core starts after gather');assert.equal(s.formation,1.8);
+    await advance(2090);s=await snapshot();assert.equal(s.state,'GATHER');assert.equal(s.draws,0,'no shards before the final orb arrives');
+    await advance(10);s=await snapshot();assert.equal(s.state,'FORM');close(s.time,0,'shards start after gather');assert.equal(s.formation,2.6);
     assert.ok(s.draws>0);assert.equal(s.title.hidden,true);assert.equal(s.replayHidden,true);assert.equal(s.materialDraws,0);
     assert.deepEqual(s.cues.filter(c=>c.slot==='muggleReveal'),[{slot:'muggleReveal',state:'FORM',element:null}]);assert.ok(s.stable);assert.equal(s.resultType,'muggle');
-    await advance(450);s=await snapshot();close(s.last.elapsed,.45,'first pulse active time');assert.equal(s.title.hidden,true);await save('hollow-core');
-    progress('PASS public muggle input gathers normally, then starts the dedicated core and one glass cue with result withheld.');
+    await advance(650);s=await snapshot();close(s.last.elapsed,.65,'shard approach active time');assert.equal(s.title.hidden,true);await save('shards-approach');
+    progress('PASS public muggle input gathers normally, then starts the shard sequence with the existing cue and result withheld.');
     await page.evaluate(()=>dispatchEvent(new Event('pagehide')));const frozen=await image(),paused=await snapshot();await advance(2000);
-    assert.equal(await image(),frozen);close((await snapshot()).time,paused.time,'background pause freezes the core');
+    assert.equal(await image(),frozen);close((await snapshot()).time,paused.time,'background pause freezes the shards');
     await page.evaluate(()=>dispatchEvent(new Event('pageshow')));await advance(0);
-    await advance(400);s=await snapshot();close(s.last.elapsed,.85,'second pulse resumes without replay');assert.equal(s.cues.filter(c=>c.slot==='muggleReveal').length,1);
-    await resize(844,390);s=await snapshot();close(s.last.elapsed,.85,'orientation does not reset animation');
-    assert.deepEqual(s.last.target,{x:422,y:195});await save('hollow-core-landscape');
+    await advance(400);s=await snapshot();close(s.last.elapsed,1.05,'assembly resumes without replay');assert.equal(s.cues.filter(c=>c.slot==='muggleReveal').length,1);
+    await resize(844,390);s=await snapshot();close(s.last.elapsed,1.05,'orientation does not reset animation');
+    assert.deepEqual(s.last.target,{x:422,y:195});await save('shards-assembled-landscape');
     await resize(390,844);
-    await advance(450);s=await snapshot();close(s.last.elapsed,1.3,'dissolve uses the continuous core clock');assert.equal(s.title.hidden,true);await save('silver-dust');
-    await advance(490);s=await snapshot();assert.equal(s.state,'FORM');assert.equal(s.title.hidden,true);assert.equal(s.replayHidden,true);
-    await advance(10);s=await snapshot();assert.equal(s.state,'REVEAL');close(s.time,1.8,'final dot ends before title fade');close(s.title.opacity,0,'title is still transparent at the result boundary');assert.equal(s.replayHidden,true);
+    await advance(650);s=await snapshot();close(s.last.elapsed,1.7,'separation uses the continuous shard clock');assert.equal(s.title.hidden,true);await save('shards-release');
+    await advance(890);s=await snapshot();assert.equal(s.state,'FORM');assert.equal(s.title.hidden,true);assert.equal(s.replayHidden,true);
+    await advance(10);s=await snapshot();assert.equal(s.state,'REVEAL');close(s.time,2.6,'last reflection ends before title fade');close(s.title.opacity,0,'title is still transparent at the result boundary');assert.equal(s.replayHidden,true);
     await advance(300);s=await snapshot();assert.equal(s.title.text,'未顯現屬性');assert.ok(s.title.opacity>0&&s.title.opacity<1);assert.equal(s.replayHidden,true);
     await advance(300);s=await snapshot();assert.equal(s.title.opacity,1);assert.equal(s.replayHidden,false);assert.equal(s.scanHidden,true);
     close(s.title.x+s.title.width/2,195,'portrait title is centered horizontally');close(s.title.y+s.title.height/2,422,'portrait title follows the vanished core');
@@ -106,15 +106,15 @@ const server=http.createServer((request,response)=>{
     close(s.title.x+s.title.width/2,422,'landscape title stays centered');close(s.title.y+s.title.height/2,195,'landscape title stays vertically centered');
     assert.ok(s.title.x>=0&&s.title.y>=0&&s.title.x+s.title.width<=844&&s.title.y+s.title.height<=390,'landscape title fits the viewport');
     assert.equal(await replay.isVisible(),true);assert.equal(await title.isVisible(),true);
-    progress('PASS pause/orientation preserve the core clock; the finished dust yields a centered result and enabled actions without an element scan.');
+    progress('PASS pause/orientation preserve the shard clock; the last reflection yields a centered result and enabled actions without an element scan.');
     await click('formalReplay');await click('btnRetryCert');await advance(0);s=await snapshot();
     assert.equal(s.state,'DRAWING');assert.equal(s.draws,0);assert.equal(s.title.hidden,true);assert.equal(s.replayHidden,true);assert.equal(s.begins,2);assert.ok(s.stable);
     assert.deepEqual(s.cues,[],'retry cannot replay the glass sound before another completed ritual');
     const version=await page.locator('#appVersion').getAttribute('data-version');
     await bounded('service worker ready',page.evaluate(()=>navigator.serviceWorker.ready));await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{polling:50});
     await context.setOffline(true);await page.reload();assert.equal(await page.locator('#appVersion').getAttribute('data-version'),version);
-    const cached=await page.evaluate(()=>{const f=new RevealFlow();f.reset(null);return {duration:f.formationDuration,effect:MuggleReveal.duration,recovery:MuggleReveal.sample(1.8).recovery,draw:typeof MuggleReveal.draw};});
-    assert.deepEqual(cached,{duration:1.8,effect:1.8,recovery:1,draw:'function'});assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
-    console.log(JSON.stringify({version,screenshots,durationSeconds:(Date.now()-started)/1000,result:'PASS muggle core/cue after gather, withheld centered result, pause/orientation, stable outcome, retry and offline cache'}));
+    const cached=await page.evaluate(()=>{const f=new RevealFlow();f.reset(null);return {duration:f.formationDuration,effect:MuggleReveal.duration,recovery:MuggleReveal.sample(MuggleReveal.duration).recovery,draw:typeof MuggleReveal.draw};});
+    assert.deepEqual(cached,{duration:2.6,effect:2.6,recovery:1,draw:'function'});assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
+    console.log(JSON.stringify({version,screenshots,durationSeconds:(Date.now()-started)/1000,result:'PASS muggle shards after gather, withheld centered result, pause/orientation, stable outcome, retry and offline cache'}));
   }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;server.close();});

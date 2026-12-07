@@ -1,4 +1,4 @@
-const CACHE_NAME = "mana-pwa-v3-portal-178";
+const CACHE_NAME = "mana-pwa-v3-portal-179";
 const ASSETS = [
   "./",
   "./index.html",

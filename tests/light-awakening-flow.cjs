@@ -19,7 +19,7 @@ for(const element of ['fire','water','wind','earth','dark',null]){
   for(const enabled of [false,true]){
     const flow=new RevealFlow({}, {lightAwakening:enabled});flow.reset(element);
     assert.equal(flow.awakeningEnabled,false);assert.equal(flow.awakeningDuration,0);
-    const duration=element===null?1.8:element==='fire'||element==='water'?1.2:.8;
+    const duration=element===null?2.6:element==='fire'||element==='water'?1.2:.8;
     assert.equal(flow.formationDuration,duration);enterGather(flow);advance(flow,2.1);
     assert.equal(flow.state,'FORM');close(flow.materialFrame.time,0,'formation starts at zero');
     advance(flow,duration);assert.equal(flow.state,'REVEAL');close(flow.materialFrame.time,duration,'normal material clock');
