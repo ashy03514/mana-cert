@@ -202,7 +202,8 @@
   .materialOpen + .materialOpen { margin-top:8px; }
   #revealTitle { position:fixed; z-index:30; bottom:calc(184px + env(safe-area-inset-bottom)); left:12px; right:12px; text-align:center; color:#e7deca; font-size:24px; letter-spacing:.24em; pointer-events:none; opacity:0; }
   #revealTitle[hidden] { display:none; }
-  #revealTitle.muggleTitle { top:50%; bottom:auto; left:50%; right:auto; width:calc(100% - 48px); transform:translate(-50%,-50%); font-size:clamp(21px,5.8vw,28px); line-height:1.6; color:#dde2e9; text-shadow:0 0 14px #dce7ff33; }
+  #revealTitle.fireScanTitle.muggleTitle { font-size:20px; color:#c7b4ee; text-shadow:0 1px 8px #130b26; }
+  #fireScanReadout[data-element="muggle"] #fireScanValue { color:#eee6ff; text-shadow:0 2px 9px #080613,0 0 26px #a08bea50; }
   #revealTitle .elementName { font-size:1.3em; }
   #revealTitle.lightAngelTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#6b501e; text-shadow:0 1px 12px #fff5cf; }
   #revealTitle.darkDemonTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#d8caff; text-shadow:0 1px 12px #6857a9; }
@@ -966,7 +967,7 @@
       <div id="pwaStatus" class="sumNote" role="status">正在確認離線狀態…</div>
       <div class="updateActions">
         <button id="checkUpdate" type="button" class="btn btnGhost">檢查更新</button>
-        <span id="appVersion" data-version="179" title="目前載入頁面的版本">目前版本 v179</span>
+        <span id="appVersion" data-version="181" title="目前載入頁面的版本">目前版本 v181</span>
       </div>
     </div>
     </div>
@@ -1151,6 +1152,7 @@
 <script src="./js/tap-stars.js"></script>
 <script src="./js/reveal-atmosphere.js"></script>
 <script src="./js/reveal-shockwaves.js"></script>
+<script src="./js/mana-orb-renderer.js"></script>
 <script src="./js/muggle-reveal.js"></script>
 <script src="./js/runtime.js"></script>
 <script src="./js/audio.js"></script>
@@ -1913,6 +1915,31 @@
   function fitResultLayout(w,h,base,element,referenceBox=base.box){
     return ResultLayout.compose(w,h,base,{element,referenceBox,buttonTop:resultButtonTop,preview:flowPreview,messageHeight:measureRankMessage(w,h)});
   }
+  function drawMuggleResult(w,h,opacity){
+    const text='魔法並非你的天賦，但冒險仍有你的位置';
+    // This shared node must be remeasured when the next elemental result arrives.
+    rankMessageMeasure.key='';
+    const font=Math.max(20,Math.min(28,w*.065,h*.07));
+    rankMessage.textContent=text;rankMessage.style.fontSize=rankMessageSettings.values.size+'px';
+    rankMessage.style.width=Math.min(w*.86,420)+'px';
+    rankMessage.style.visibility='hidden';rankMessage.hidden=false;
+    const messageHeight=rankMessage.getBoundingClientRect().height;
+    rankMessage.style.visibility='';
+    const layout=ResultLayout.compose(w,h,{box:{x:0,y:0,width:1,height:1},numbers:{fontSize:font}},
+      {element:null,buttonTop:resultButtonTop,messageHeight});
+    const c=layout.composition,x=w/2;
+    revealTitle.classList.add('fireScanTitle');revealTitle.dataset.element='muggle';
+    revealTitle.style.left=x+'px';revealTitle.style.top=c.titleY+'px';
+    fireScanReadout.dataset.element='muggle';fireScanReadout.setAttribute('aria-label','無魔力者鑑定結果');
+    fireScanReadout.hidden=opacity<=0;fireScanReadout.style.opacity=String(opacity);
+    fireScanReadout.style.setProperty('--scan-x',x+'px');fireScanReadout.style.setProperty('--scan-ignition','0');
+    fireScanValue.textContent='魔力值　未檢出';fireScanValue.style.top=c.valueY+'px';fireScanValue.style.fontSize=font+'px';
+    RankLettering.apply(fireScanRank,'麻瓜 · MUNDLE');
+    fireScanRank.style.top=c.rankY+'px';fireScanRank.style.fontSize=Math.min(c.rankSize,w*.083)+'px';
+    fireScanLabel.textContent='';
+    rankMessage.dataset.element='muggle';rankMessage.style.left=x+'px';rankMessage.style.top=c.messageY+'px';
+    rankMessage.style.opacity=String(opacity);rankMessage.hidden=opacity<=0;
+  }
   function formalMaterialLayout(w,h,shift=0,windProfile,earthProfile){
     const element=flow.element;
     if(element==='light'||element==='dark'){
@@ -2030,14 +2057,14 @@
     }
     if(flow.element===null)materialError.hidden=true;else updateMaterialError();
     const labels={DRAWING:flow.holdFrame?.active?'持續按住聚能':'可畫符、點星芒或按住聚能',RETURN:'魔力匯入中心',WAITING:flow.committed?'魔力蓄勢':'可接著畫、點星芒或按住',GATHER:'魔力收束',AWAKEN:awakeningRenderer().sample(flow.elapsed).phase,FORM:'屬性形成',REVEAL:'屬性展開',SETTLE:'餘韻',DONE:'播放完成'};
-    const label=flow.paused?'已暫停':flow.needsMoreMagic?'請注入更多魔力':scan?scan.label:muggleFrame?(state==='FORM'?muggleFrame.phase:'未顯現屬性'):state==='WAITING'&&flow.waitingElapsed>=1.2?'魔力蓄勢':labels[state];
+    const label=flow.paused?'已暫停':flow.needsMoreMagic?'請注入更多魔力':scan?scan.label:muggleFrame?(state==='FORM'?muggleFrame.phase:'無魔力者'):state==='WAITING'&&flow.waitingElapsed>=1.2?'魔力蓄勢':labels[state];
     if(materialStatus.textContent!==label)materialStatus.textContent=label;
     const titleOpacity=scan?scan.opacity:state==='REVEAL'?Math.max(0,Math.min(1,muggle?flow.elapsed/.6:(flow.elapsed-.7)/.8)):
       state==='SETTLE'||state==='DONE'?1:0;
     revealTitle.hidden=titleOpacity===0;revealTitle.style.opacity=String(titleOpacity);
     if(revealTitle.dataset.titleElement!==String(flow.element)){
       revealTitle.dataset.titleElement=String(flow.element);
-      if(flow.element===null)revealTitle.textContent='未顯現屬性';
+      if(flow.element===null)revealTitle.textContent='無魔力者';
       else{const name=document.createElement('span');name.className='elementName';name.textContent=ElementMaterialRenderer.names[flow.element];revealTitle.replaceChildren(name,document.createTextNode('屬性'));}
     }
     if(scan)drawFireScan(scan,scanLayout);else hideFireScan();
@@ -2045,6 +2072,7 @@
     if(formalReveal&&scanLayout&&!formalReplay.hidden){
       drawRankMessage(scanLayout,formalLight?lightEffects.completeAt:formalDark?darkEffects.completeAt:FireScanTransition.timing.complete);
     }else rankMessage.hidden=true;
+    if(muggle&&titleOpacity>0)drawMuggleResult(w,h,titleOpacity);
     if(formalReveal)document.getElementById('effectPreviewBack').hidden=true;
   }
   function openFlowPreview(event){

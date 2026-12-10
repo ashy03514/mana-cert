@@ -1,4 +1,4 @@
-/* Capture the isolated purple-orb study. This loads only previews/mana-orb/orb.js;
+/* Capture the isolated purple-orb study. This loads only js/mana-orb-renderer.js;
  * it does not open the app, register a worker, or touch any audio/result state. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -36,7 +36,7 @@ async function sheet(times,columns,cell,suffix,capture,labels=null){
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
     const errors=[];page.on('pageerror',error=>errors.push(String(error)));
     await page.setContent('<!doctype html><meta charset="utf-8"><canvas id="orb"></canvas>');
-    await page.addScriptTag({path:path.join(repository,'previews/mana-orb/orb.js')});
+    await page.addScriptTag({path:path.join(repository,'js/mana-orb-renderer.js')});
     const timeline=await page.evaluate(({width,height})=>{
       window.orbStudy=new ManaOrbPreview(document.getElementById('orb'));
       orbStudy.resize(width,height);

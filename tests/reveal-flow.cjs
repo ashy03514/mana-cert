@@ -131,7 +131,7 @@ const formal=new RevealFlow({burstDuration:2.8,burstRadius:120},{holdAtReveal:tr
 assert.equal(formal.holdAtReveal,true);
 for(const element of ['fire','water','wind','earth','light','dark',null]){
   formal.reset(element);assert.equal(formal.element,element);
-  const formation=element===null?2.6:(element==='fire'||element==='water')?1.2:.8;
+  const formation=element===null?(8-2.2+2.2/3):(element==='fire'||element==='water')?1.2:.8;
   close(formal.formationDuration,formation,'formal formation duration follows the selected material');
   assert.equal(formal.gatherDuration,2.8,'reset preserves the configured burst duration');
   assert.equal(formal.burstRadius,120,'reset preserves the configured burst radius');
