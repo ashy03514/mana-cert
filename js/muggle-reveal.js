@@ -9,8 +9,10 @@
     return {...s,time,recovery:smooth(time/.65),complete:time>=DURATION,phase:time>=DURATION?'未顯現屬性':s.phase};
   }
   function point(q,kind,width,height,target,elapsed){
-    const s=sample(elapsed),cx=target?.x??width/2,cy=target?.y??height/2;
-    return {x:cx+(q.x-cx)*s.recovery,y:cy+(q.y-cy)*s.recovery,scale:.15+.85*s.recovery,alpha:s.recovery};
+    // The host uses this only from FORM through the held result. Keep the
+    // portal's base backdrop, but do not restore its waiting mist/dots/stars.
+    // DRAWING and GATHER retain their own transforms, including after retry.
+    return {x:q.x,y:q.y,scale:1,alpha:0};
   }
   function draw(ctx,{width,height,elapsed=0}={}){
     if(!ctx||!(width>0)||!(height>0)||!Number.isFinite(width)||!Number.isFinite(height))return false;

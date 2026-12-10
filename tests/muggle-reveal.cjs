@@ -13,6 +13,8 @@ const burst=D-ManaOrbRenderer.sample(D).burstAge;
 assert.ok(S(burst+.12).radius>4*S(burst).radius);
 assert.equal(S(D).complete,true);assert.equal(S(D).opacity,0);assert.equal(S(100).phase,'未顯現屬性');
 const q={x:80,y:90},target={x:195,y:422};
-assert.deepEqual(MuggleReveal.point(q,'mist',390,844,target,D),{x:80,y:90,scale:1,alpha:1});
+for(const kind of ['mist','dot','star'])for(const time of [0,.2,1.3,4.3,D,100]){
+ assert.deepEqual(MuggleReveal.point(q,kind,390,844,target,time),{x:80,y:90,scale:1,alpha:0},kind+' stays hidden through the result');
+}
 assert.equal(MuggleReveal.draw(null,{width:390,height:844,elapsed:1}),false);
 console.log('PASS formal orb: approved shared duration, 3x opening, impulsive dust burst, finite deterministic clock, clean held endpoint and portal recovery.');

@@ -203,7 +203,7 @@
   #revealTitle { position:fixed; z-index:30; bottom:calc(184px + env(safe-area-inset-bottom)); left:12px; right:12px; text-align:center; color:#e7deca; font-size:24px; letter-spacing:.24em; pointer-events:none; opacity:0; }
   #revealTitle[hidden] { display:none; }
   #revealTitle.fireScanTitle.muggleTitle { font-size:20px; color:#c7b4ee; text-shadow:0 1px 8px #130b26; }
-  #fireScanReadout[data-element="muggle"] #fireScanValue { color:#eee6ff; text-shadow:0 2px 9px #080613,0 0 26px #a08bea50; }
+  #fireScanReadout[data-element="muggle"] #fireScanValue { display:none; }
   #revealTitle .elementName { font-size:1.3em; }
   #revealTitle.lightAngelTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#6b501e; text-shadow:0 1px 12px #fff5cf; }
   #revealTitle.darkDemonTitle { bottom:calc(236px + env(safe-area-inset-bottom)); color:#d8caff; text-shadow:0 1px 12px #6857a9; }
@@ -967,7 +967,7 @@
       <div id="pwaStatus" class="sumNote" role="status">正在確認離線狀態…</div>
       <div class="updateActions">
         <button id="checkUpdate" type="button" class="btn btnGhost">檢查更新</button>
-        <span id="appVersion" data-version="181" title="目前載入頁面的版本">目前版本 v181</span>
+        <span id="appVersion" data-version="183" title="目前載入頁面的版本">目前版本 v183</span>
       </div>
     </div>
     </div>
@@ -1919,25 +1919,24 @@
     const text='魔法並非你的天賦，但冒險仍有你的位置';
     // This shared node must be remeasured when the next elemental result arrives.
     rankMessageMeasure.key='';
-    const font=Math.max(20,Math.min(28,w*.065,h*.07));
+    const rankSize=Math.max(30,Math.min(52,w*.13,h*.12));
     rankMessage.textContent=text;rankMessage.style.fontSize=rankMessageSettings.values.size+'px';
     rankMessage.style.width=Math.min(w*.86,420)+'px';
     rankMessage.style.visibility='hidden';rankMessage.hidden=false;
     const messageHeight=rankMessage.getBoundingClientRect().height;
     rankMessage.style.visibility='';
-    const layout=ResultLayout.compose(w,h,{box:{x:0,y:0,width:1,height:1},numbers:{fontSize:font}},
-      {element:null,buttonTop:resultButtonTop,messageHeight});
-    const c=layout.composition,x=w/2;
+    const blockHeight=24+28+rankSize+36+messageHeight;
+    const top=Math.max(24,Math.min(h*.52,resultButtonTop-28-blockHeight)),x=w/2;
     revealTitle.classList.add('fireScanTitle');revealTitle.dataset.element='muggle';
-    revealTitle.style.left=x+'px';revealTitle.style.top=c.titleY+'px';
+    revealTitle.style.left=x+'px';revealTitle.style.top=(top+24)+'px';
     fireScanReadout.dataset.element='muggle';fireScanReadout.setAttribute('aria-label','無魔力者鑑定結果');
     fireScanReadout.hidden=opacity<=0;fireScanReadout.style.opacity=String(opacity);
     fireScanReadout.style.setProperty('--scan-x',x+'px');fireScanReadout.style.setProperty('--scan-ignition','0');
-    fireScanValue.textContent='魔力值　未檢出';fireScanValue.style.top=c.valueY+'px';fireScanValue.style.fontSize=font+'px';
-    RankLettering.apply(fireScanRank,'麻瓜 · MUNDLE');
-    fireScanRank.style.top=c.rankY+'px';fireScanRank.style.fontSize=Math.min(c.rankSize,w*.083)+'px';
+    fireScanValue.textContent='';
+    RankLettering.apply(fireScanRank,'MUNDLE');
+    fireScanRank.style.top=(top+24+28+rankSize*.82)+'px';fireScanRank.style.fontSize=rankSize+'px';
     fireScanLabel.textContent='';
-    rankMessage.dataset.element='muggle';rankMessage.style.left=x+'px';rankMessage.style.top=c.messageY+'px';
+    rankMessage.dataset.element='muggle';rankMessage.style.left=x+'px';rankMessage.style.top=(top+24+28+rankSize+36)+'px';
     rankMessage.style.opacity=String(opacity);rankMessage.hidden=opacity<=0;
   }
   function formalMaterialLayout(w,h,shift=0,windProfile,earthProfile){
@@ -2004,6 +2003,11 @@
     }else{
       const dim=state==='GATHER' ? .16*flow.progress : (muggleFrame ? .16*(1-muggleFrame.recovery) : .16);
       flowPortal.draw(quality.profile,{transform,trails:false,dim});
+      if(muggleFrame){
+        // Finish the final dust on the same near-black field as the result.
+        const black=Math.max(0,Math.min(1,(frame.time-(MuggleReveal.duration-.45))/.45));
+        if(black>0){ctx.save();ctx.globalAlpha=black;ctx.fillStyle='#030509';ctx.fillRect(0,0,w,h);ctx.restore();}
+      }
       if(flow.awakeningEnabled&&state==='FORM'){
         // Keep the element backing under the fading-in material. Two opposing
         // opacity fades over the dark portal would cause a muddy brightness dip.
