@@ -27,9 +27,12 @@
   }
   return {left:cx-width/2,right:cx+width/2,bottom,width};
  }
- function compose(width,height,base,{element,buttonTop=height-84,preview=false,referenceBox=base.box,messageHeight=0}={}){
+ function compose(width,height,base,{element,buttonTop=height-84,preview=false,referenceBox=base.box,messageHeight=0,rankScale=1}={}){
   const wide=width>=height*1.35,font=base.numbers.fontSize,rankSize=font*1.55;
-  const bottom=preview?height-174:buttonTop-18,pad=rankSize*.26+6;
+  const peak=Number.isFinite(rankScale)?Math.max(1,rankScale):1;
+  // Reserve the committed final rank's perspective envelope before the scan
+  // starts, keeping the numeric row and comment clear without a layout jump.
+  const bottom=preview?height-174:buttonTop-18,pad=Math.max(rankSize*.26+6,rankSize*(peak-1)/2-4);
   const messageSpace=Number.isFinite(messageHeight)&&messageHeight>0?messageHeight+12:0;
   const rankBottom=bottom-messageSpace;
   const titleHeight=21,gap=10,blockHeight=titleHeight+gap+font+gap+rankSize+pad*2;

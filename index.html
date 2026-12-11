@@ -216,13 +216,21 @@
   #fireScanValue { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-variant-numeric:lining-nums tabular-nums; letter-spacing:.035em; color:#fff0d9; text-shadow:0 2px 9px #080305,0 0 24px #ef983338; }
   #fireScanRank { color:#fff; font-family:Georgia,"Times New Roman",serif; font-weight:500; letter-spacing:.025em; }
   #fireScanRank::before { content:none; }
-  .rankText { position:relative; display:block; z-index:1; color:#fff;
+  .rankText { position:relative; display:block; z-index:1; color:#fff; transform-origin:50% 50%;
+    filter:drop-shadow(0 calc(var(--rank-depth,0) * 3px) calc(var(--rank-depth,0) * 6px) rgb(6 11 26 / calc(var(--rank-depth,0) * .55)));
     text-shadow:0 1px 2px #161622b0,0 0 8px rgb(255 255 255 / var(--rank-glow,.12)),0 0 var(--rank-glow-radius,5px) rgb(255 255 255 / var(--rank-glow,.12)),0 0 calc(var(--rank-glow-radius,5px) * 1.8) rgb(207 226 255 / calc(var(--rank-glow,.12) * .45)); }
+  .rankShockwaves { position:absolute; inset:0; z-index:0; pointer-events:none; color:#d9eeff; }
+  .rankShockwaves::before { content:""; position:absolute; left:50%; top:50%; width:2.4em; height:1.6em;
+    background:radial-gradient(ellipse,#ffffffa0 0%,#dceaff50 20%,#b8dfff22 43%,transparent 70%);
+    opacity:var(--rank-impact,0); transform:translate(-50%,-50%) scale(var(--rank-impact-scale,1)); }
+  .rankShockwave { position:absolute; left:50%; top:50%; width:1em; height:1em; overflow:visible;
+    fill:none; stroke:currentColor; opacity:0; transform-origin:center; filter:blur(4px); }
   .rankSparkles { position:absolute; inset:0; z-index:2; pointer-events:none; color:#fff; }
   .rankSpark { position:absolute; display:block; overflow:visible; fill:currentColor; filter:drop-shadow(0 0 6px #ffffffb0); transform-origin:center; }
   #fireScanReadout[data-element="light"] .rankText { -webkit-text-stroke:.45px #80652d80; text-shadow:0 1px 3px #70501d99,0 0 8px rgb(255 255 255 / var(--rank-glow,.12)),0 0 var(--rank-glow-radius,5px) rgb(255 255 255 / var(--rank-glow,.12)),0 0 calc(var(--rank-glow-radius,5px) * 1.8) rgb(255 250 214 / var(--rank-glow,.12)); }
   #fireScanReadout[data-element="light"] .rankSpark { filter:drop-shadow(0 1px 1px #80652d80) drop-shadow(0 0 6px #fff); }
-  @media (prefers-reduced-motion:reduce) { .rankSparkles { display:none; } }
+  #fireScanReadout[data-element="light"] .rankShockwaves { color:#a48342; }
+  @media (prefers-reduced-motion:reduce) { .rankSparkles,.rankShockwaves { display:none; } }
   #revealTitle.fireScanTitle[data-element="water"], #fireScanReadout[data-element="water"] #fireScanLabel { color:#94cee4; }
   #fireScanReadout[data-element="water"] #fireScanValue { color:#e4faff; text-shadow:0 2px 9px #030d19,0 0 24px #61d8ff38; }
   #fireScanReadout[data-element="water"]::before { background:radial-gradient(ellipse,#48bfff22,transparent 67%); }
@@ -967,7 +975,7 @@
       <div id="pwaStatus" class="sumNote" role="status">正在確認離線狀態…</div>
       <div class="updateActions">
         <button id="checkUpdate" type="button" class="btn btnGhost">檢查更新</button>
-        <span id="appVersion" data-version="183" title="目前載入頁面的版本">目前版本 v183</span>
+        <span id="appVersion" data-version="188" title="目前載入頁面的版本">目前版本 v188</span>
       </div>
     </div>
     </div>
@@ -1907,13 +1915,14 @@
     fireScanLabel.style.top=n.labelY+'px';fireScanLabel.style.fontSize=n.labelFontSize+'px';
     const value=String(sample.value).padStart(3,'0');
     if(fireScanValue.textContent!==value)fireScanValue.textContent=value;
-    RankLettering.apply(fireScanRank,sample.rank,flow.elapsed);
+    RankLettering.apply(fireScanRank,sample.rank,flow.elapsed,{confirmed:sample.complete});
     fireScanLabel.textContent='';
     revealTitle.classList.add('fireScanTitle');
     revealTitle.style.left=n.x+'px';revealTitle.style.top=titleY+'px';
   }
   function fitResultLayout(w,h,base,element,referenceBox=base.box){
-    return ResultLayout.compose(w,h,base,{element,referenceBox,buttonTop:resultButtonTop,preview:flowPreview,messageHeight:measureRankMessage(w,h)});
+    const result=formalReveal?session.currentResult:FireScanTransition.previewForElement(element);
+    return ResultLayout.compose(w,h,base,{element,referenceBox,buttonTop:resultButtonTop,preview:flowPreview,messageHeight:measureRankMessage(w,h),rankScale:RankLettering.maxScale(result?.rank)});
   }
   function drawMuggleResult(w,h,opacity){
     const text='魔法並非你的天賦，但冒險仍有你的位置';
